@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useTheme } from './hooks/useTheme';
 import { useSearch } from './hooks/useSearch';
+import { useSemanticSearch } from './hooks/useSemanticSearch';
 import { bookmarks, getCategories } from './data/bookmarks';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -48,6 +49,14 @@ export default function App() {
   const displayResults = filteredResults ?? [];
   const isFiltered = filteredResults !== null;
   const resultCount = isFiltered ? displayResults.length : undefined;
+
+  // IDs already shown as exact keyword matches — excluded from Related
+  const excludeIds = useMemo(
+    () => new Set(displayResults.map((b) => b.id)),
+    [displayResults]
+  );
+
+  const { results: relatedResults } = useSemanticSearch(bookmarks, query, excludeIds);
 
   return (
     <div className="min-h-screen bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white font-sans">
@@ -103,7 +112,11 @@ export default function App() {
             </div>
 
             {isFiltered ? (
-              <SearchResults results={displayResults} query={query} />
+              <SearchResults
+                results={displayResults}
+                query={query}
+                relatedResults={relatedResults}
+              />
             ) : (
               <div className="space-y-8">
                 {[...categoryMap.entries()].map(([cat, items], i) => (
